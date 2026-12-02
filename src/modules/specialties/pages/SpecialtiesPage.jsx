@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import SpecialtiesTable from '../components/SpecialtiesTable';
 import useSpecialties from '../hooks/useSpecialties';
 import useDeleteSpecialty from '../hooks/useDeleteSpecialty';
+import useSpecialtyDoctorsCount from '../hooks/useSpecialtyDoctorsCount';
 import Button from '../../shared/components/atoms/Button';
 import Card from '../../shared/components/atoms/Card';
 import Icon from '../../shared/components/atoms/Icon';
@@ -16,6 +17,13 @@ import usePagination from '../../shared/hooks/usePagination';
 
 const NEW_PATH = '/admin/specialties/new';
 
+function blockedMessage(specialty, count) {
+  const doctors =
+    count === 1 ? '1 médico asociado' : `${count} médicos asociados`;
+
+  return `No se puede eliminar la especialidad ${specialty.name}: tiene ${doctors}. Primero eliminá los médicos de esa especialidad.`;
+}
+
 function SpecialtiesPage() {
   const navigate = useNavigate();
   const { pageIndex, pageSize, setPageIndex, reset, totalPages } =
@@ -23,7 +31,9 @@ function SpecialtiesPage() {
   const [name, setName] = useState('');
   const [notice, setNotice] = useFlashNotice();
   const [toDelete, setToDelete] = useState(null);
+  const [checkingId, setCheckingId] = useState(null);
   const removal = useDeleteSpecialty();
+  const doctorsCheck = useSpecialtyDoctorsCount();
 
   const { specialties, total, loading, error, reload } = useSpecialties({
     pageIndex,
@@ -39,8 +49,31 @@ function SpecialtiesPage() {
     [reset]
   );
 
-  const openDelete = (specialty) => {
+  // Antes de abrir el diálogo se cuentan los médicos de la especialidad: si
+  // tiene alguno no se deja eliminar y se avisa con un notice.
+  const openDelete = async (specialty) => {
     removal.reset();
+    setNotice(null);
+    setCheckingId(specialty.id);
+
+    let count;
+
+    try {
+      count = await doctorsCheck.run(specialty.id);
+    } catch (apiError) {
+      setNotice({ tone: 'error', message: apiError.message });
+
+      return;
+    } finally {
+      setCheckingId(null);
+    }
+
+    if (count > 0) {
+      setNotice({ tone: 'error', message: blockedMessage(specialty, count) });
+
+      return;
+    }
+
     setToDelete(specialty);
   };
 
@@ -129,6 +162,7 @@ function SpecialtiesPage() {
           error={error}
           onRetry={reload}
           onDelete={openDelete}
+          checkingId={checkingId}
           empty={empty}
         />
 

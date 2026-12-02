@@ -1,5 +1,7 @@
 import Icon from '../../shared/components/atoms/Icon';
+import Spinner from '../../shared/components/atoms/Spinner';
 import DataTable from '../../shared/components/organisms/DataTable';
+
 
 function SpecialtiesTable({
   specialties,
@@ -7,6 +9,7 @@ function SpecialtiesTable({
   error,
   onRetry,
   onDelete,
+  checkingId = null,
   empty,
 }) {
   const columns = [
@@ -38,9 +41,11 @@ function SpecialtiesTable({
             aria-label={`Eliminar ${specialty.name}`}
             title="Eliminar"
             onClick={() => onDelete(specialty)}
-            className="min-w-11 min-h-11 lg:min-w-0 lg:min-h-0 p-1.5 rounded-lg flex items-center justify-center text-med-text-muted hover:bg-red-50 hover:text-red-600 transition"
+            disabled={Boolean(checkingId)}
+            aria-busy={checkingId === specialty.id || undefined}
+            className="min-w-11 min-h-11 lg:min-w-0 lg:min-h-0 p-1.5 rounded-lg flex items-center justify-center text-med-text-muted hover:bg-red-50 hover:text-red-600 transition disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-med-text-muted"
           >
-            <Icon name="trash" />
+            {checkingId === specialty.id ? <Spinner /> : <Icon name="trash" />}
           </button>
         </div>
       ),
