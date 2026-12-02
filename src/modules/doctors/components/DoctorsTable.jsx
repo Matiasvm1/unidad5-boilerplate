@@ -1,5 +1,6 @@
 import Badge from '../../shared/components/atoms/Badge';
 import Icon from '../../shared/components/atoms/Icon';
+import Spinner from '../../shared/components/atoms/Spinner';
 import DataTable from '../../shared/components/organisms/DataTable';
 import { availabilityInfo } from '../../shared/constants/doctorStatus';
 
@@ -23,7 +24,16 @@ function SpecialtyBadge({ specialty }) {
   );
 }
 
-function DoctorsTable({ doctors, loading, error, onRetry, onDelete, empty }) {
+// checkingId: id del médico cuyos turnos se están contando (o null).
+function DoctorsTable({
+  doctors,
+  loading,
+  error,
+  onRetry,
+  onDelete,
+  checkingId = null,
+  empty,
+}) {
   const columns = [
     {
       key: 'name',
@@ -65,9 +75,11 @@ function DoctorsTable({ doctors, loading, error, onRetry, onDelete, empty }) {
             aria-label={`Eliminar ${doctor.name}`}
             title="Eliminar"
             onClick={() => onDelete(doctor)}
-            className={`${ACTION_CLASS} hover:bg-red-50 hover:text-red-600`}
+            disabled={Boolean(checkingId)}
+            aria-busy={checkingId === doctor.id || undefined}
+            className={`${ACTION_CLASS} hover:bg-red-50 hover:text-red-600 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-med-text-muted`}
           >
-            <Icon name="trash" />
+            {checkingId === doctor.id ? <Spinner /> : <Icon name="trash" />}
           </button>
         </div>
       ),

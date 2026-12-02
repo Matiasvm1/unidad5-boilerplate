@@ -19,4 +19,12 @@ async function deleteDoctor(id) {
   await instance.delete(`${BASE}/${id}`);
 }
 
-export { createDoctor, deleteDoctor };
+async function countDoctorBookedAppointments(doctorId) {
+  const response = await instance.get('api/appointments/search', {
+    params: { doctorId, status: 'BOOKED', pageIndex: 1, pageSize: 1 },
+  });
+
+  return response.data.total;
+}
+
+export { createDoctor, deleteDoctor, countDoctorBookedAppointments };

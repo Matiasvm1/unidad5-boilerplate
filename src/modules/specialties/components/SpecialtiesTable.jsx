@@ -2,7 +2,6 @@ import Icon from '../../shared/components/atoms/Icon';
 import Spinner from '../../shared/components/atoms/Spinner';
 import DataTable from '../../shared/components/organisms/DataTable';
 
-
 function SpecialtiesTable({
   specialties,
   loading,

@@ -48,9 +48,6 @@ function SpecialtiesPage() {
     },
     [reset]
   );
-
-  // Antes de abrir el diálogo se cuentan los médicos de la especialidad: si
-  // tiene alguno no se deja eliminar y se avisa con un notice.
   const openDelete = async (specialty) => {
     removal.reset();
     setNotice(null);

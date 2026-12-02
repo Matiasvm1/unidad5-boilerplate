@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DoctorsTable from '../components/DoctorsTable';
 import useDeleteDoctor from '../hooks/useDeleteDoctor';
+import useDoctorAppointmentsCount from '../hooks/useDoctorAppointmentsCount';
 import Button from '../../shared/components/atoms/Button';
 import Card from '../../shared/components/atoms/Card';
 import Icon from '../../shared/components/atoms/Icon';
@@ -17,6 +18,13 @@ import usePagination from '../../shared/hooks/usePagination';
 const NEW_PATH = '/admin/doctors/new';
 const AVAILABILITY_PATH = '/admin/doctors/availability';
 
+function blockedMessage(doctor, count) {
+  const appointments =
+    count === 1 ? '1 turno confirmado' : `${count} turnos confirmados`;
+
+  return `No se puede eliminar a ${doctor.name}: tiene ${appointments}. Los pacientes tienen que cancelarlos antes de dar de baja al médico.`;
+}
+
 function DoctorsPage() {
   const navigate = useNavigate();
   const { pageIndex, pageSize, setPageIndex, reset, totalPages } =
@@ -24,7 +32,9 @@ function DoctorsPage() {
   const [name, setName] = useState('');
   const [notice, setNotice] = useFlashNotice();
   const [toDelete, setToDelete] = useState(null);
+  const [checkingId, setCheckingId] = useState(null);
   const removal = useDeleteDoctor();
+  const appointmentsCheck = useDoctorAppointmentsCount();
 
   const { doctors, total, loading, error, reload } = useDoctors({
     pageIndex,
@@ -40,9 +50,26 @@ function DoctorsPage() {
     [reset]
   );
 
-  const openDelete = (doctor) => {
-    removal.reset();
-    setToDelete(doctor);
+  const openDelete = async (doctor) => {
+  removal.reset();
+  setNotice(null);
+  setCheckingId(doctor.id);
+ 
+    let count;
+ 
+    try {
+      count = await appointmentsCheck.run(doctor.id);
+    } catch (apiError) {
+      setNotice({ tone: 'error', message: apiError.message });
+      return;
+    } finally {
+      setCheckingId(null);
+    }
+    if (count > 0) {
+      setNotice({ tone: 'error', message: blockedMessage(doctor, count) });
+      return;
+    }
+   setToDelete(doctor);
   };
 
   const closeDelete = useCallback(() => setToDelete(null), []);
@@ -135,6 +162,7 @@ function DoctorsPage() {
           error={error}
           onRetry={reload}
           onDelete={openDelete}
+          checkingId={checkingId}
           empty={empty}
         />
 
