@@ -4,18 +4,18 @@ import {
   WEEK_LENGTH,
   addDays,
   buildWeek,
+  startOfWeekIso,
   todayIso,
 } from '../../shared/utils/dates';
 import useDoctorsBySpecialty from '../../shared/hooks/useDoctorsBySpecialty';
 import useSpecialtyOptions from '../../shared/hooks/useSpecialtyOptions';
 
-// What the patient is choosing on the booking page: specialty, doctor, the
-// week shown and the selected slot. Changing any of them clears the slot and
-// calls onChange, so the page can clear its messages.
+const currentWeekStart = () => startOfWeekIso(todayIso());
+
 function useBookingSelection({ onChange } = {}) {
   const [specialtyId, setSpecialtyId] = useState('');
   const [doctorId, setDoctorId] = useState('');
-  const [from, setFrom] = useState(todayIso);
+  const [from, setFrom] = useState(currentWeekStart);
   const [selectedSlot, setSelectedSlot] = useState(null);
 
   const specialties = useSpecialtyOptions();
@@ -32,13 +32,13 @@ function useBookingSelection({ onChange } = {}) {
   const changeSpecialty = (value) => {
     setSpecialtyId(value);
     setDoctorId('');
-    setFrom(todayIso());
+    setFrom(currentWeekStart());
     resetSlot();
   };
 
   const changeDoctor = (value) => {
     setDoctorId(value);
-    setFrom(todayIso());
+    setFrom(currentWeekStart());
     resetSlot();
   };
 
@@ -62,7 +62,7 @@ function useBookingSelection({ onChange } = {}) {
     doctorId,
     from,
     days: buildWeek(from),
-    canGoBack: from > todayIso(),
+    canGoBack: from > currentWeekStart(),
     slots,
     selectedSlot,
     changeSpecialty,

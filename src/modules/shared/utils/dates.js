@@ -31,6 +31,12 @@ function todayIso() {
   return toIsoDate(new Date());
 }
 
+function startOfWeekIso(iso) {
+  const weekday = fromIsoDate(iso).getDay();
+
+  return addDays(iso, -((weekday + 6) % WEEK_LENGTH));
+}
+
 const weekdayFormatter = new Intl.DateTimeFormat('es-AR', { weekday: 'short' });
 const longFormatter = new Intl.DateTimeFormat('es-AR', {
   weekday: 'long',
@@ -45,8 +51,11 @@ function capitalize(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-// The 7 days of the visible window, starting at `from`.
+// The 7 days of the visible window, starting at `from`. `isPast` marks the
+// days before today, which are shown but cannot be picked.
 function buildWeek(from) {
+  const today = todayIso();
+
   return Array.from({ length: WEEK_LENGTH }, (_, offset) => {
     const iso = addDays(from, offset);
     const date = fromIsoDate(iso);
@@ -56,6 +65,7 @@ function buildWeek(from) {
       weekday: capitalize(weekdayFormatter.format(date).replace('.', '')),
       dayNumber: date.getDate(),
       longLabel: formatLongDate(iso),
+      isPast: iso < today,
     };
   });
 }
@@ -101,6 +111,7 @@ export {
   toIsoDate,
   addDays,
   todayIso,
+  startOfWeekIso,
   buildWeek,
   formatLongDate,
   formatShortDate,

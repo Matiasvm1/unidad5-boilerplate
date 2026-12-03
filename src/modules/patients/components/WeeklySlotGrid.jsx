@@ -8,6 +8,7 @@ import Alert from '../../shared/components/molecules/Alert';
 import EmptyState from '../../shared/components/molecules/EmptyState';
 
 const NO_SLOTS_DAY = 'No hay turnos disponibles para este día';
+const PAST_DAY = 'Día pasado';
 
 function groupByDate(slots) {
   return slots.reduce((groups, slot) => {
@@ -17,7 +18,17 @@ function groupByDate(slots) {
   }, {});
 }
 
-function DaySlots({ slots, selectedSlotId, onSelect, columnsClass }) {
+// First day of the week that can still be picked (today or later).
+function firstSelectableIso(days) {
+  return (days.find((day) => !day.isPast) ?? days[0]).iso;
+}
+
+function DaySlots({ slots, isPast, selectedSlotId, onSelect, columnsClass }) {
+  // Los días anteriores a hoy se muestran pero no se pueden elegir.
+  if (isPast) {
+    return <p className="text-xs text-med-text-muted py-2">{PAST_DAY}</p>;
+  }
+
   if (!slots || slots.length === 0) {
     return <p className="text-xs text-med-text-muted py-2">{NO_SLOTS_DAY}</p>;
   }
@@ -48,11 +59,16 @@ function WeeklySlotGrid({
   onRetry,
   onSelect,
 }) {
-  const [mobileDay, setMobileDay] = useState(days[0].iso);
+  const [mobileDay, setMobileDay] = useState(() => firstSelectableIso(days));
   const groups = groupByDate(slots);
-  const activeMobileDay = days.some((day) => day.iso === mobileDay)
+  const activeMobileDay = days.some(
+    (day) => day.iso === mobileDay && !day.isPast
+  )
     ? mobileDay
-    : days[0].iso;
+    : firstSelectableIso(days);
+  const activeMobilePast = days.find(
+    (day) => day.iso === activeMobileDay
+  )?.isPast;
   const countsByDay = Object.fromEntries(
     days.map((day) => [
       day.iso,
@@ -129,6 +145,7 @@ function WeeklySlotGrid({
             />
             <DaySlots
               slots={groups[activeMobileDay]}
+              isPast={activeMobilePast}
               selectedSlotId={selectedSlotId}
               onSelect={onSelect}
               columnsClass="grid-cols-3"
@@ -137,17 +154,24 @@ function WeeklySlotGrid({
 
           <div className="hidden lg:grid grid-cols-7 gap-3">
             {days.map((day) => (
-              <div key={day.iso} className="flex flex-col gap-2">
+              <div
+                key={day.iso}
+                className={`flex flex-col gap-2 ${day.isPast ? 'opacity-50' : ''}`}
+                aria-disabled={day.isPast || undefined}
+              >
                 <div className="text-center pb-2 border-b border-med-border-subtle">
                   <p className="text-[11px] uppercase text-med-text-muted">
                     {day.weekday}
                   </p>
-                  <p className="text-lg font-bold text-med-primary-900">
+                  <p
+                    className={`text-lg font-bold ${day.isPast ? 'text-med-text-muted line-through' : 'text-med-primary-900'}`}
+                  >
                     {day.dayNumber}
                   </p>
                 </div>
                 <DaySlots
                   slots={groups[day.iso]}
+                  isPast={day.isPast}
                   selectedSlotId={selectedSlotId}
                   onSelect={onSelect}
                   columnsClass="grid-cols-1"
